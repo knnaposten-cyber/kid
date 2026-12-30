@@ -1,5 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Dad vs iPad</title>
 <meta name="claude:search" content="A single-player sneaking game. You play Dad, catch your kid on the iPad, and hide it in the house while the kid searches. First to 3 points wins.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,13 +44,16 @@ h1{display:none}#score,#msg{position:fixed;left:8px;right:8px;z-index:2;margin:0
 #knob{left:var(--x);top:var(--y);width:56px;height:56px;margin:-28px;background:#fffb;box-shadow:0 2px 8px #0006}
 #jump{right:16px;bottom:24px;width:88px;height:88px;background:#0004;border:3px solid #fff9;box-shadow:none}
 #door{bottom:130px}
+#drive{display:none;position:absolute;right:16px;bottom:200px;z-index:3}
+#ed{display:none;position:absolute;right:6px;top:110px;flex-direction:column;z-index:3}#ed button{margin:3px;padding:8px 10px;font-size:15px}
+#put{display:none;position:absolute;right:16px;bottom:260px;z-index:3}
 </style></head><body><main>
 <h1>Dad vs iPad</h1>
 <div id="score"></div><div id="msg">Catch your kid playing iPad!</div>
 <div id="house"></div>
 <button id="btn">Start Round</button>
 <div id="fps">-- FPS</div>
-<div id="home"><div style="font-size:64px">👨📱🧒</div><h2>Dad vs iPad</h2><p>Catch your kid on the iPad.<br>Grab it and hide it.<br>First to 3 points wins!</p><p>Stick to walk · Drag to look<br>Stay back when you see 👀</p><button id="play">Single Player</button><button id="multi">Multiplayer</button><button id="lang">Language / 语言</button><div id="langs" style="display:none"><button id="en">English</button><button id="zh">中文</button></div><div id="soon" style="min-height:24px"></div></div>
+<div id="home"><div style="font-size:64px">👨📱🧒</div><h2>Dad vs iPad</h2><p>Catch your kid on the iPad.<br>Grab it and hide it.<br>First to 3 points wins!</p><p>Stick to walk · Drag to look<br>Stay back when you see 👀</p><button id="play">Single Player</button><button id="multi">Multiplayer</button><button id="lang">⚙️ Settings / 设置</button><div id="langs" style="display:none"><p style="margin:4px">Language / 语言</p><button id="en">English</button><button id="zh">中文</button><br><button id="editor" onclick="document.getElementById('soon').textContent=zh?'即将推出！':'Coming soon!'">🛠️ Editor Mode / 编辑模式</button></div><div id="soon" style="min-height:24px"></div></div>
 <button id="menu" aria-label="Home">☰</button>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -61,20 +66,21 @@ function allowed(a,b){if(!a.f)return true;const i=Math.min(2,Math.floor(b.x*3));
 function go(c,d,n){const df=d.f||0;let w={x:d.x,y:d.y};if(c.f!=df)w={...ST};
 if(c.f){const a=room(c),b=room({...w});if(a!=b){const i=a>=0?a:b,x=(i+.5)/3,off=Math.abs(c.x-x)>.02;w=a>=0?{x,y:off&&c.y<.46?.45:.56}:{x,y:off?.56:.44};if(Math.abs(c.y-.5)<.12&&!off)open[i]=true}}
 let r=step(c,w,n);if(c.f!=df&&Math.hypot(r.x-ST.x,r.y-ST.y)<.02)r={...r,f:df};return r}
+function yl(v){return Math.min(dad.f?.95:1.7,Math.max(.05,v))}
 function stairs(){const near=Math.hypot(dad.x-ST.x,dad.y-ST.y)<.06;if(near&&!onStairs)dad={...dad,f:1-dad.f};onStairs=near}
 function nearDoor(){return dad.f?[0,1,2].find(i=>Math.hypot(dad.x-(i+.5)/3,dad.y-.5)<.14):undefined}
 const $=id=>document.getElementById(id),H=$('house');
-const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(70,.75,.1,100),ren=new T.WebGLRenderer({antialias:true,alpha:true});
+var h=0,hv=0;const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(70,.75,.1,100),ren=new T.WebGLRenderer({antialias:true,alpha:true});
 cam.position.set(0,12.5,9.5);cam.lookAt(0,0,.4);
 ren.shadowMap.enabled=false;H.appendChild(ren.domElement);
-function size(){const w=H.clientWidth,h=H.clientHeight;ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}size();addEventListener('resize',size);
+function size(){const w=H.clientWidth,h=H.clientHeight;ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(w,h);cam.aspect=w/h*1.25;cam.updateProjectionMatrix()}size();addEventListener('resize',size);
 scene.add(new T.HemisphereLight(0xfff4e0,0x554433,.75));
 const sun=new T.DirectionalLight(0xffffff,.6);sun.position.set(4,10,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});scene.add(sun);
 function mesh(g,c,x,y,z,parent){const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(parent||scene).add(m);return m}
 const box=(w,h,d,c,x,y,z,p)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p);
 const cyl=(a,b,h,c,x,y,z,p)=>mesh(new T.CylinderGeometry(a,b,h,20),c,x,y,z,p);
 const ball=(r,c,x,y,z,p)=>mesh(new T.SphereGeometry(r,20,14),c,x,y,z,p);
-box(10,3,.2,0xe9e2d0,0,1.5,5.1);box(10,.2,10,0x6b4a2f,0,-.1,0);box(10,3,.2,0xe9e2d0,0,1.5,-5.1);box(.2,3,10,0xd8d2c2,-5.1,1.5,0);box(.2,3,10,0xd8d2c2,5.1,1.5,0);
+box(10,.2,10,0x6b4a2f,0,-.1,0);box(10,3,.2,0xe9e2d0,0,1.5,-5.1);box(.2,3,10,0xd8d2c2,-5.1,1.5,0);box(.2,3,10,0xd8d2c2,5.1,1.5,0);
 function sprite(s){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.font='bold 48px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeStyle='#fff';g.strokeText(s,128,48);g.fillStyle='#222';g.fillText(s,128,48);const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));m.scale.set(2.4,.9,1);return m}
 const build=[
 g=>{box(1.8,.4,.9,0xc0392b,0,.3,0,g);box(1.8,.9,.25,0xa93226,0,.65,-.4,g);box(.25,.7,.9,0xa93226,-.9,.45,0,g);box(.25,.7,.9,0xa93226,.9,.45,0,g)},
@@ -119,7 +125,7 @@ function drag(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-ox)/
 st.onpointerdown=e=>{e.stopPropagation();st.setPointerCapture(e.pointerId);const r=st.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;st.style.setProperty('--x',ox+'px');st.style.setProperty('--y',oy+'px');drag(e)};
 st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))drag(e)};
 st.onpointerup=st.onpointercancel=()=>{vx=vy=0;$('knob').style.transform='';st.style.removeProperty('--x');st.style.removeProperty('--y');if(phase=='sneak')target=dad};
-const jb=document.createElement('button');jb.id='jump';jb.textContent='Jump';H.appendChild(jb);jb.onpointerdown=e=>{e.stopPropagation();if(jump<=0)jump=.6};
+const jb=document.createElement('button');jb.id='jump';jb.textContent='Jump';H.appendChild(jb);jb.onpointerdown=e=>{e.stopPropagation();if(h<=0)hv=4.8};
 const held=document.createElement('div');held.id='held';held.textContent='📱';H.appendChild(held);
 const db=document.createElement('button');db.id='door';H.appendChild(db);db.onpointerdown=e=>{e.stopPropagation();const i=nearDoor();if(i!==undefined)open[i]=!open[i]};
 const ray=new T.Raycaster();
@@ -142,7 +148,7 @@ $('btn').onclick=()=>{if(phase=='search'){snack=true;pause=4;say('🍪 Snack tim
 function search(){list=S.map((s,i)=>i).sort(()=>Math.random()-.5);
 if(last!==undefined&&Math.random()<.5)list=[last,...list.filter(i=>i!=last)];
 last=hid;target={x:.5,y:.5};time=40;pause=1;phase='search';say('Kid: “WHERE IS IT?!”')}
-function tick(dt){const cl=v=>Math.min(.95,Math.max(.05,v));if((vx||vy)&&(phase=='sneak'||phase=='search'||phase=='hide'&&hid===undefined)){const f=-vy,o=dad;const m={x:cl(dad.x+(Math.sin(yaw)*f+Math.cos(yaw)*vx)*.025*dt*20/1.8),y:cl(dad.y+(-Math.cos(yaw)*f+Math.sin(yaw)*vx)*.025*dt*20/1.8)};if(allowed(o,m)){dad={...m,f:o.f};stairs()}target=dad}
+function tick(dt){const cl=v=>Math.min(.95,Math.max(.05,v));if((vx||vy)&&(phase=='sneak'||phase=='search'||phase=='hide'&&hid===undefined)){const f=-vy,o=dad;const m={x:cl(dad.x+(Math.sin(yaw)*f+Math.cos(yaw)*vx)*.025*dt*20/1.8),y:yl(dad.y+(-Math.cos(yaw)*f+Math.sin(yaw)*vx)*.025*dt*20/1.8)};if(allowed(o,m)){dad={...m,f:o.f};stairs()}target=dad}
 
 if(phase=='sneak'){time-=dt;mood-=dt;dad=go(dad,target,.22*dt);kid=go(kid,goal,.1*dt);
 if(mood<=0){playing=!playing;looking=false;look=1.5;mood=playing?rnd(5,9):rnd(1.5,3);if(!playing)goal=spot()}
@@ -158,20 +164,20 @@ else if(list.length){const n=list[0];kid=go(kid,S[n],.28*dt);
 if(dist(kid,S[n])<.02){list.shift();if(n==hid){ks++;end('Kid found it in the '+S[n].n+'!')}else{pause=.8;say('Not in the '+S[n].n+'...')}}}}}
 function draw(){move(K,kid);move(D,dad);
 if(playing)K.g.rotation.y=0;K.pad.visible=playing;D.pad.visible=phase=='hide';eyes.visible=looking;K.head.rotation.x=looking?-.25:playing?.45:0;
-if(jump>0){jump-=frame;D.g.position.y+=Math.sin(Math.max(0,jump)/.6*Math.PI)*1.2}
-D.g.visible=false;cam.position.set((dad.x-.5)*10,1.7+D.g.position.y,(dad.y-.5)*10);cam.lookAt(cam.position.x+Math.sin(yaw),cam.position.y+pitch,cam.position.z-Math.cos(yaw));$('held').style.display=phase=='hide'?'block':'none';doors.forEach((d,i)=>d.rotation.y=open[i]?1.6:0);const nd=nearDoor();db.style.display=nd===undefined?'none':'block';if(nd!==undefined)db.textContent=tr(open[nd]?'Close Door':'Open Door');if(!window.mp)ren.render(scene,cam);
+D.g.position.y+=h;
+D.g.visible=false;cam.position.set((dad.x-.5)*10,1.7+D.g.position.y,(dad.y-.5)*10);cam.lookAt(cam.position.x+Math.sin(yaw),cam.position.y+pitch,cam.position.z-Math.cos(yaw));$('held').style.display=phase=='hide'?'block':'none';doors.forEach((d,i)=>d.rotation.y=open[i]?1.6:0);const nd=nearDoor();db.style.display=nd===undefined?'none':'block';if(nd!==undefined)db.textContent=tr(open[nd]?'Close Door':'Open Door');if(!window.mp&&!['drive','stash','search'].includes(phase))ren.render(scene,cam);
 $('score').textContent='👨'+tr(' Dad ')+ds+' : '+ks+tr(' Kid ')+'🧒'+(phase=='sneak'||phase=='search'?'  ⏱️ '+Math.max(0,Math.ceil(time)):'');
 const b=$('btn');b.style.visibility=phase=='sneak'||phase=='hide'?'hidden':'visible';
 b.textContent=tr(phase=='search'?'🍪 Offer Snack':ds>=3||ks>=3?'Play Again':'Start Round');b.disabled=phase=='search'&&snack}
 let frame=.016,prev=performance.now(),count=0,since=prev;
 $('menu').onclick=()=>{$('home').style.display='flex';$('soon').textContent='';vx=vy=0;$('knob').style.transform=''};
 $('multi').onclick=()=>{$('soon').textContent=zh?'即将推出！':'Coming soon!'};
-const texts=[...document.querySelectorAll('#home p')],orig=texts.map(e=>e.innerHTML),cn=['抓住玩 iPad 的孩子。<br>拿走它并藏起来。<br>先得 3 分者获胜！','摇杆走动 · 拖动看四周<br>看到 👀 要躲远'];
+const texts=[...document.querySelectorAll('#home>p')],orig=texts.map(e=>e.innerHTML),cn=['抓住玩 iPad 的孩子。<br>拿走它并藏起来。<br>先得 3 分者获胜！','摇杆走动 · 拖动看四周<br>看到 👀 要躲远'];
 function setLang(v){zh=v;texts.forEach((e,i)=>e.innerHTML=v?cn[i]:orig[i]);document.querySelector('#home h2').textContent=v?'爸爸大战 iPad':'Dad vs iPad';$('play').textContent=v?'单人游戏':'Single Player';$('multi').textContent=v?'多人游戏':'Multiplayer';$('jump').textContent=v?'跳':'Jump';$('soon').textContent='';$('langs').style.display='none';say(msg);
 groups.forEach((g,i)=>{const old=g.children.find(c=>c.isSprite),l=sprite(tr(S[i].n));l.position.copy(old.position);g.remove(old);g.add(l)})}
 $('lang').onclick=()=>{const d=$('langs').style;d.display=d.display=='none'?'block':'none'};$('en').onclick=()=>setLang(false);$('zh').onclick=()=>setLang(true);
 $('play').onclick=()=>{$('home').style.display='none';start()};
-function loop(now){frame=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if($('home').style.display!='none')frame=0;tick(frame);draw();count++;if(now-since>=500){$('fps').textContent=Math.round(count*1000/(now-since))+' FPS';count=0;since=now}requestAnimationFrame(loop)}
+function loop(now){requestAnimationFrame(loop);try{frame=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;if($('home').style.display!='none')frame=0;tick(frame);draw();count++;if(now-since>=500){$('fps').textContent=Math.round(count*1000/(now-since))+' FPS';count=0;since=now}}catch(e){$('msg').textContent='Error: '+e.message}}
 requestAnimationFrame(loop);
 </script><script>
 var mp=false;let net=null,G=null,role='',on=false,myH=null,myC=null,rn=-1,sent=0,other=null,joined=0,full=false;
@@ -192,7 +198,7 @@ if(G.n!==rn){rn=G.n;on=false;myH=myC=null;hid=undefined;onStairs=false;yaw=role=
 phase=G.ph;open.fill(true);const fresh=o.n===G.n;let me=role=='dad'?dad:kid;
 if(fresh&&o.p){if(role=='dad')kid=o.p;else dad=o.p}
 const can=$('home').style.display=='none'&&(phase=='sneak'||phase=='search'&&role=='kid'||phase=='hide'&&role=='dad');
-if(can&&(vx||vy)&&hid===undefined){const f=-vy,m={x:Math.min(.95,Math.max(.05,me.x+(Math.sin(yaw)*f+Math.cos(yaw)*vx)*.28*dt)),y:Math.min(.95,Math.max(.05,me.y+(-Math.cos(yaw)*f+Math.sin(yaw)*vx)*.28*dt)),f:me.f};
+if(can&&(vx||vy)&&hid===undefined){const f=-vy,m={x:Math.min(.95,Math.max(.05,me.x+(Math.sin(yaw)*f+Math.cos(yaw)*vx)*.28*dt)),y:Math.min(me.f?.95:1.7,Math.max(.05,me.y+(-Math.cos(yaw)*f+Math.sin(yaw)*vx)*.28*dt)),f:me.f};
 if(allowed(me,m)){me=m;const near=Math.hypot(me.x-ST.x,me.y-ST.y)<.06;if(near&&!onStairs)me={...me,f:1-me.f};onStairs=near}}
 if(role=='dad'&&phase=='hide'&&hid!==undefined){me=go(me,S[hid],.35*dt);if(dist(me,S[hid])<.02)myH=hid}
 if(role=='dad')dad=me;else kid=me;
@@ -206,7 +212,7 @@ if(Date.now()-sent>100){sent=Date.now();net.presence({j:joined,n:rn,p:me,on,h:my
 function hook(){const s=$('msg'),b=$('btn');db.style.display='none';
 if(!other||!G){s.textContent=full?T2('This code is full. Pick another.','此代码已满，请换一个。'):T2('Waiting for the other player...','等待另一位玩家…');b.style.visibility='hidden';blind.style.display='none';return}
 const k=role=='kid',host=G.dh!==k;K.g.visible=!k;D.g.visible=k;eyes.visible=false;D.pad.visible=phase=='hide';
-if(k){cam.position.set((kid.x-.5)*10,kid.f*3.2+1.35+Math.sin(Math.max(0,jump)/.6*Math.PI)*1.2,(kid.y-.5)*10);cam.lookAt(cam.position.x+Math.sin(yaw),cam.position.y+pitch,cam.position.z-Math.cos(yaw))}
+if(k){cam.position.set((kid.x-.5)*10,kid.f*3.2+1.35+h,(kid.y-.5)*10);cam.lookAt(cam.position.x+Math.sin(yaw),cam.position.y+pitch,cam.position.z-Math.cos(yaw))}
 $('held').style.display=(k?on&&phase=='sneak':phase=='hide')?'block':'none';blind.style.display=k&&phase=='hide'?'flex':'none';
 $('score').textContent=T2(k?'You: KID':'You: DAD',k?'你是：孩子':'你是：爸爸')+'  '+(host?G.hs:G.gs)+' : '+(host?G.gs:G.hs)+(phase=='over'?'':'  ⏱️ '+Math.max(0,Math.ceil(G.t)))+(k&&phase=='sneak'?'  📱 '+Math.floor(G.m)+'/15':'');
 s.textContent=phase=='sneak'?(k?T2('Play the iPad for 15 seconds. Don’t get caught!','玩 iPad 满 15 秒，别被抓到！'):T2('Catch the kid while they play!','趁孩子玩的时候抓住他！')):phase=='hide'?(k?T2('Dad is hiding the iPad...','爸爸正在藏 iPad…'):T2('Turn and tap furniture to hide it.','转身点一个家具藏起来。')):phase=='search'?(k?T2('Stand by furniture and tap Search.','走到家具旁点“搜索”。')+(myC!=null?' ('+tr(S[myC].n)+' ✗)':''):T2('The kid is searching!','孩子正在找！')):((G.win=='kid')===k?T2('You win the round!','你赢了这一局！'):T2('You lose the round.','你输了这一局。'));
@@ -216,4 +222,112 @@ tick=dt=>mp?mpTick($('home').style.display!='none'?.016:dt):solo.tick(dt);
 draw=()=>{solo.draw();if(mp){hook();ren.render(scene,cam)}};
 $('btn').onclick=()=>{if(!mp)return solo.btn();if(!G)return;if(phase=='over')G=newRound();else if(phase=='sneak')on=!on;else if(phase=='search'){const n=S.findIndex((q,i)=>q.f==kid.f&&Math.hypot(q.x-kid.x,q.y-kid.y)<.17);if(n>=0)myC=n}};
 </script>
+<script>
+let sx=0,sy=0,was='';
+function grain(wood){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#eee';g.fillRect(0,0,128,128);
+for(let i=0;i<(wood?60:2200);i++){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${wood?.14:.18})`;wood?g.fillRect(Math.random()*128,0,1+Math.random()*3,128):g.fillRect(Math.random()*128,Math.random()*128,2,2)}
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+box(4.3,3,.2,0xe9e2d0,-2.85,1.5,5.1);box(4.3,3,.2,0xe9e2d0,2.85,1.5,5.1);box(1.4,.6,.2,0xe9e2d0,0,2.7,5.1);
+const front=new T.Group();front.position.set(-.7,0,5.1);box(1.4,2.4,.12,0x8d5524,.7,1.2,0,front);ball(.08,0xffd700,1.2,1.1,-.12,front);ball(.08,0xffd700,1.2,1.1,.12,front);scene.add(front);doors[3]=front;open[3]=false;
+box(16,.2,9,0x4c9a3b,0,-.12,9.7);box(1.4,.04,5,0xbdb7ab,0,.01,7.7);
+for(const [x,z] of [[-4,7],[4,7.5],[-5.5,11],[5,11.5]]){cyl(.2,.3,1.8,0x6d4c41,x,.9,z);ball(1,0x2e7d32,x,2.4,z);ball(.7,0x43a047,x+.5,3,z+.2)}
+for(let x=-7.5;x<=7.5;x+=.75)if(Math.abs(x-3.2)>1.6)box(.14,.9,.14,0xf5f0e6,x,.45,13.8);box(9,.1,.08,0xf5f0e6,-3,.7,13.8);box(2.7,.1,.08,0xf5f0e6,6.15,.7,13.8);
+for(let i=0;i<30;i++){const x=(Math.random()<.5?-1:1)*(1+Math.random()*5),z=5.8+Math.random()*7;ball(.09,[0xff4d6d,0xffd32a,0xffffff][i%3],x,.14,z)}
+ball(1.2,0xfff176,9,11,18).material=new T.MeshBasicMaterial({color:0xfff176});
+for(const [x,y,z] of [[-7,9,16],[2,10,19],[8,8,13]])for(let i=0;i<3;i++)ball(.9-i*.15,0xffffff,x+i*.9,y,z).material=new T.MeshBasicMaterial({color:0xffffff});
+ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;
+const door0=nearDoor;nearDoor=()=>!dad.f&&Math.hypot(dad.x-.5,dad.y-1)<.16?3:door0();
+const walls0=allowed;allowed=(a,b)=>{if(!walls0(a,b))return false;if(a.f)return true;if(b.y>.97&&b.y<1.05)return Math.abs(b.x-.5)<.065&&!!open[3];return true};
+const cloth=grain(false),timber=grain(true),woods=[0x8d6e63,0x6d4c41,0x8b5a2b,0x8d5524,0xb5651d,0xd4ac6e,0xc8a165,0xb08968];
+scene.traverse(m=>{if(m.isMesh&&m.material.isMeshLambertMaterial&&!m.material.map){m.material.map=woods.includes(m.material.color.getHex())?timber:cloth;m.material.needsUpdate=true}});
+[[-2,2.7,0],[2,5.8,1]].forEach(([x,y,z])=>{const l=new T.PointLight(0xffc27a,.45,9);l.position.set(x,y,z);scene.add(l)});
+const balls=[0xe74c3c,0xf1c40f,0x3498db,0x2ecc71,0x9b59b6].map((c,i)=>{const m=ball(.25,c,i-2,2+i*.4,1.5);return{m,f:i>2?1:0,vx:Math.random()-.5,vy:0,vz:Math.random()-.5}});
+const bits=Array.from({length:60},(_,i)=>{const m=box(.07,.02,.1,[0xff4757,0xffd32a,0x1e90ff,0x2ed573][i%4],0,-9,0);return{m,life:0}});
+function physics(dt){hv-=14*dt;h=Math.max(0,h+hv*dt);if(!h)hv=0;
+for(const b of balls){const p=b.m.position,floor=b.f*3.2+.25;b.vy-=9.8*dt;p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;
+if(p.y<floor){p.y=floor;b.vy=Math.abs(b.vy)>.6?-b.vy*.7:0;const k=Math.pow(.5,dt);b.vx*=k;b.vz*=k}
+if(Math.abs(p.x)>4.75){p.x=Math.sign(p.x)*4.75;b.vx*=-.8}if(Math.abs(p.z)>4.75){p.z=Math.sign(p.z)*4.75;b.vz*=-.8}
+for(const q of [dad,kid]){const dx=p.x-(q.x-.5)*10,dz=p.z-(q.y-.5)*10,d=Math.hypot(dx,dz);if((q.f||0)==b.f&&d<.65&&d>0){b.vx=dx/d*3.5;b.vz=dz/d*3.5;b.vy=2.2}}
+b.m.rotation.x+=b.vz*dt*4;b.m.rotation.z-=b.vx*dt*4}
+if(phase=='over'&&was!='over')for(const c of bits){c.life=3;c.m.position.copy(cam.position);c.m.position.x+=Math.random()*3-1.5;c.m.position.z+=Math.random()*3-1.5;c.m.position.y+=1}was=phase;
+for(const c of bits)if(c.life>0){c.life-=dt;c.m.position.y-=1.2*dt;c.m.position.x+=Math.sin(c.life*7)*dt;c.m.rotation.x+=6*dt;c.m.rotation.z+=4*dt;if(c.life<=0)c.m.position.y=-9}}
+const free=allowed;allowed=(a,b)=>free(a,b)&&!S.some(q=>q.f==(a.f||0)&&Math.hypot(q.x-b.x,q.y-b.y)<.075&&Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(q.x-a.x,q.y-a.y));
+const step0=tick;tick=dt=>{const rx=vx,ry=vy,k=Math.min(1,dt*9);sx+=(rx-sx)*k;sy+=(ry-sy)*k;if(Math.hypot(sx,sy)<.03)sx=sy=0;vx=sx;vy=sy;step0(dt);vx=rx;vy=ry;if($('home').style.display=='none')physics(dt)};
+
+box(140,.2,110,0x5a8f45,0,-.25,70);box(3,.04,8,0x777777,3.2,-.01,14);
+for(const z of [18,42,66,90]){box(130,.04,6,0x3a3a3f,0,-.12,z);for(let x=-62;x<64;x+=5)box(2,.02,.18,0xffd32a,x,-.09,z)}
+for(const x of [-36,-12,12,36]){box(6,.04,78,0x3a3a3f,x,-.11,54);for(let z=20;z<90;z+=5)box(.18,.02,2,0xffffff,x,-.08,z)}
+box(.2,2.4,3.2,0xb0563c,1.6,1.2,10.4);box(.2,2.4,3.2,0xb0563c,4.8,1.2,10.4);box(3.4,2.4,.2,0xb0563c,3.2,1.2,8.8);box(3.6,.2,3.5,0x444444,3.2,2.5,10.4);
+const towers=[];const glass=(c,n)=>{const e=document.createElement('canvas');e.width=64;e.height=256;const g=e.getContext('2d');g.fillStyle=c;g.fillRect(0,0,64,256);for(let y=6;y<250;y+=16)for(let x=6;x<60;x+=14){g.fillStyle=Math.random()<.3?'#ffe9a0':'#9fd0f5';g.fillRect(x,y,9,10)}return new T.MeshLambertMaterial({map:new T.CanvasTexture(e)})};
+const skins=['#546e7a','#8d5a4a','#37474f','#b0a48a'].map(glass);
+[-48,-24,0,24,48].forEach((x,i)=>[30,54,78,102].forEach((z,j)=>{const t=9+((i*7+j*5)%6)*4,w=12;const m=new T.Mesh(new T.BoxGeometry(w,t,w),skins[(i+j)%4]);m.position.set(x,t/2,z);scene.add(m);towers.push({x,z,r:w/2+1})}));
+const car=new T.Group();box(1.6,.55,3,0xe53935,0,.65,0,car);box(1.45,.55,1.5,0x90caf9,0,1.15,-.2,car);box(1.5,.1,1.55,0xe53935,0,1.47,-.2,car);
+for(const x of [-.82,.82])for(const z of [-1,1]){cyl(.38,.38,.3,0x151515,x,.38,z,car).rotation.z=Math.PI/2}
+for(const x of [-.5,.5]){box(.3,.18,.05,0xfff59d,x,.7,1.52,car);box(.3,.18,.05,0xb71c1c,x,.7,-1.52,car)}scene.add(car);car.children[1].visible=car.children[2].visible=false;
+box(1.6,.1,1.95,0xe53935,0,2.02,-.2,car);box(1.4,.03,1.7,0xd7ccc8,0,1.95,-.2,car);
+for(const x of [-.74,.74]){for(const z of [.72,-1.12])box(.09,1.08,.09,0xb71c1c,x,1.46,z,car);box(.1,.14,1.8,0x37474f,x,.98,-.2,car)}
+box(1.45,.22,.34,0x263238,0,1.04,.64,car);box(.3,.12,.02,0x4fc3f7,-.05,1.09,.46,car);box(.2,.08,.02,0x7dff7d,.3,1.11,.46,car);
+for(const x of [-.36,.36]){box(.5,.14,.5,0x5d4037,x,.96,-.45,car);box(.5,.7,.14,0x5d4037,x,1.3,-.75,car);box(.26,.2,.12,0x4e342e,x,1.75,-.77,car)}
+box(.3,.08,.04,0x90a4ae,0,1.82,.6,car);box(.34,.04,.26,0x222222,-.36,1.05,-.4,car);box(.3,.02,.22,0x4fc3f7,-.36,1.08,-.4,car);
+let cx=3.2,cz=10.4,ang=0,spd=0,left=0,wait=0,kx=0,kz=6,trail=[];cam.far=220;cam.updateProjectionMatrix();
+const park=()=>{cx=3.2;cz=10.4;ang=spd=0;car.position.set(cx,0,cz);car.rotation.y=0};park();
+let yaw0=0;const wheel=new T.Mesh(new T.TorusGeometry(.22,.035,8,24),new T.MeshLambertMaterial({color:0x111111}));wheel.position.set(.3,1.2,.45);car.add(wheel);
+const go2=document.createElement('button');go2.id='drive';H.appendChild(go2);
+go2.onpointerdown=e=>{e.stopPropagation();phase='drive';yaw0=yaw;pitch=-.1;left=30;wait=1.5;kx=(kid.x-.5)*10;kz=(kid.y-.5)*10;trail=[[0,4],[0,6.5],[1,13.5],[3.2,14]];if(kz<5){kx=0;kz=3}say(T2('Kid found you! Drive away until the timer hits 0!','孩子发现你了！开车逃到时间归零！'))};
+const blocked=(x,z)=>Math.abs(x)>60||z>112||(z<13&&(Math.abs(x-3.2)>.8||z<10))||towers.some(t=>Math.abs(x-t.x)<t.r&&Math.abs(z-t.z)<t.r);
+function drive(dt){left-=dt;spd+=-vy*9*dt;spd*=Math.pow(Math.abs(vy)>.1?.75:.3,dt);spd=Math.max(-4,Math.min(11,spd));ang-=vx*2.4*dt*Math.max(-1,Math.min(1,spd/3));
+const x=cx+Math.sin(ang)*spd*dt,z=cz+Math.cos(ang)*spd*dt;if(blocked(x,z))spd*=-.3;else{cx=x;cz=z}car.position.set(cx,0,cz);car.rotation.y=ang;
+const l=trail[trail.length-1];if(Math.hypot(cx-l[0],cz-l[1])>1)trail.push([cx,cz]);
+if((wait-=dt)<=0){let m=6*dt;while(m>0&&trail.length){const [tx,tz]=trail[0],d=Math.hypot(tx-kx,tz-kz);if(d<=m){kx=tx;kz=tz;m-=d;trail.shift()}else{kx+=(tx-kx)/d*m;kz+=(tz-kz)/d*m;m=0}}
+if(!open[3]&&kz>3.8&&kz<6){open[3]=true;say(T2('The kid opened the door! Drive!','孩子开门了！快开车！'))}
+if(Math.hypot(kx-cx,kz-cz)<1.8){ks++;end(T2('The kid caught your car!','孩子追上你的车了！'));return}}
+if(left<=0){ds++;end(T2('You got away and hid the iPad!','你逃掉并藏好了 iPad！'))}}
+const tickA=tick;tick=dt=>{if(phase!='drive')return tickA(dt);if($('home').style.display=='none'){drive(dt);physics(dt)}};
+const drawA=draw;let run=0;draw=()=>{drawA();if(phase=='sneak'&&(cx!=3.2||cz!=10.4)){park();K.g.visible=true;}
+const near=phase=='hide'&&!mp&&!dad.f&&hid===undefined&&Math.hypot((dad.x-.5)*10-cx,(dad.y-.5)*10-cz)<2.5;go2.style.display=near?'block':'none';go2.textContent=T2('🚗 Drive','🚗 开车');
+if(phase=='drive'){D.g.visible=false;K.g.visible=true;K.pad.visible=false;K.g.position.set(kx,0,kz);K.g.rotation.y=Math.atan2(cx-kx,cz-kz);run+=.3;K.legs[0].rotation.x=Math.sin(run);K.legs[1].rotation.x=-Math.sin(run);
+const look=ang-(yaw-yaw0),sn=Math.sin(ang),cs=Math.cos(ang);
+cam.position.set(cx+cs*.3-sn*.2,1.6,cz-sn*.3-cs*.2);cam.lookAt(cam.position.x+Math.sin(look),1.6+pitch,cam.position.z+Math.cos(look));wheel.rotation.z=vx*1.2;$('held').style.display=db.style.display='none';$('btn').style.visibility='hidden';$('score').textContent+='  ⏱️ '+Math.max(0,Math.ceil(left))+'  🧒 '+Math.round(Math.hypot(kx-cx,kz-cz))+'m';ren.render(scene,cam)}};
+
+const COL=[0xe53935,0x1e88e5,0xfdd835,0x43a047,0x8e24aa,0xffffff],made=[];let ci=0;
+const bar=document.createElement('div');bar.id='ed';H.appendChild(bar);
+function build1(d){const g=new T.Group(),p=[d.x,d.y,d.z];
+if(d.t=='block')box(.7,.7,.7,COL[d.c],0,.35,0,g);else if(d.t=='tree'){cyl(.12,.18,1,0x6d4c41,0,.5,0,g);ball(.55,0x2e7d32,0,1.3,0,g)}else ball(.25,COL[d.c],0,0,0,g).position.y=0;
+g.position.set(...p);scene.add(g);const o={d,g};if(d.t=='ball'){o.b={m:g,f:d.f,vx:0,vy:0,vz:0};balls.push(o.b)}made.push(o)}
+const save=()=>{try{localStorage.setItem('dvi-build',JSON.stringify(made.map(o=>o.d)))}catch(e){}};
+function place(t){const x=(dad.x-.5)*10+Math.sin(yaw)*2,z=(dad.y-.5)*10-Math.cos(yaw)*2;let y=dad.f*3.2+(t=='ball'?1.5:0);
+if(t=='block')y+=.7*made.filter(o=>o.d.t=='block'&&o.d.f==dad.f&&Math.hypot(o.d.x-x,o.d.z-z)<.6).length;build1({t,x,y,z,f:dad.f,c:ci});save()}
+function erase(){const x=(dad.x-.5)*10+Math.sin(yaw)*2,z=(dad.y-.5)*10-Math.cos(yaw)*2;let n=-1,best=2.5;made.forEach((o,i)=>{const d=Math.hypot(o.g.position.x-x,o.g.position.z-z);if(o.d.f==dad.f&&d<=best){best=d;n=i}});if(n<0)return;const [o]=made.splice(n,1);scene.remove(o.g);if(o.b)balls.splice(balls.indexOf(o.b),1);save()}
+const tools=[['🧱','Block','方块',()=>place('block')],['🌳','Tree','树',()=>place('tree')],['⚽','Ball','球',()=>place('ball')],['🎨','Color','颜色',()=>{ci=(ci+1)%COL.length}],['🗑️','Delete','删除',erase],['✔️','Done','完成',()=>{phase='start';$('home').style.display='flex'}]];
+const tb=tools.map(t=>{const b=document.createElement('button');bar.appendChild(b);b.onpointerdown=e=>{e.stopPropagation();t[3]()};return b});
+$('editor').onclick=()=>{mp=false;if(net){net.leave();net=null}$('home').style.display='none';phase='edit';playing=false;K.g.visible=true;blind.style.display='none';park();dad={x:.5,y:.65,f:0};target=dad;yaw=0;say(T2('Editor: walk, look, then add things in front of you.','编辑模式：走动、看方向，在面前添加物品。'))};
+try{JSON.parse(localStorage.getItem('dvi-build')||'[]').forEach(build1)}catch(e){}
+const tickE=tick;tick=dt=>{if(phase!='edit')return tickE(dt);if($('home').style.display!='none')return;
+if(vx||vy){const f=-vy,m={x:Math.min(.95,Math.max(.05,dad.x+(Math.sin(yaw)*f+Math.cos(yaw)*vx)*.28*dt)),y:yl(dad.y+(-Math.cos(yaw)*f+Math.sin(yaw)*vx)*.28*dt),f:dad.f};if(allowed(dad,m)){dad=m;stairs()}}target=dad;physics(dt)};
+const drawE=draw;draw=()=>{drawE();const on=phase=='edit';bar.style.display=on?'flex':'none';if(on){$('btn').style.visibility='hidden';tools.forEach((t,i)=>{tb[i].textContent=t[0]+' '+T2(t[1],t[2])});tb[3].style.background='#'+COL[ci].toString(16).padStart(6,'0');tb[3].style.color='#000'}};
+
+Z.push(['Closet','衣柜'],['Secret spot','秘密地点']);
+function addSpot(n,x,y,g){S.push({i:'',n,x,y,f:0});const l=sprite(n);l.position.y=2.4;g.add(l);world(g,S[S.length-1]);scene.add(g);groups.push(g);return S.length-1}
+const clo=new T.Group();box(1.2,2.1,.1,0x6d4c41,0,1.05,-.3,clo);box(.1,2.1,.6,0x6d4c41,-.6,1.05,0,clo);box(.1,2.1,.6,0x6d4c41,.6,1.05,0,clo);box(1.3,.1,.7,0x6d4c41,0,2.15,0,clo);
+const flaps=[-1,1].map(k=>{const g=new T.Group();g.position.set(k*.6,0,.32);box(.58,2,.06,0x8d5524,-k*.29,1.05,0,g);ball(.05,0xffd700,-k*.5,1.05,.06,g);clo.add(g);return g});
+clo.rotation.y=Math.PI/2;addSpot('Closet',.07,.68,clo);
+const sg=new T.Group();box(.4,.04,.3,0x222222,0,.04,0,sg);box(.34,.02,.24,0x4fc3f7,0,.07,0,sg);const sec=addSpot('Secret spot',9,9,sg);sg.visible=false;
+const put=document.createElement('button');put.id='put';H.appendChild(put);
+put.onpointerdown=e=>{e.stopPropagation();if(phase!='hide'||mp||dad.y>.97)return;Object.assign(S[sec],{x:dad.x,y:dad.y,f:dad.f});world(sg,S[sec]);hid=sec;target=S[sec];say(T2('Hiding it right here...','就藏在这里…'))};
+let stash=0,clock=0,face=null;const begin=search;search=()=>{phase='stash';stash=1.6;sg.visible=hid==sec};
+const tickS=tick;tick=dt=>{if($('home').style.display=='none')clock+=dt;if(phase!='stash')return tickS(dt);if($('home').style.display!='none')return;if((stash-=dt)<=0){begin();list=list.filter(i=>S[i].x<2);sg.visible=false}};
+const startS=start;start=()=>{S[sec].x=S[sec].y=9;world(sg,S[sec]);sg.visible=false;startS()};
+const drawS=draw;draw=()=>{drawS();put.style.display=phase=='hide'&&!mp&&hid===undefined&&dad.y<=.97?'block':'none';put.textContent=T2('📥 Put it here','📥 藏在这里');
+const near=S.findIndex(q=>q.f==kid.f&&Math.hypot(q.x-kid.x,q.y-kid.y)<.03),opening=phase=='search'&&!mp&&pause>0&&near>=0;
+groups.forEach((g,i)=>g.scale.y=opening&&i==near?1+Math.sin(clock*18)*.08:1);
+const swing=(opening&&S[near].n=='Closet')||(phase=='stash'&&S[hid].n=='Closet'&&stash>.4);flaps.forEach((f,i)=>f.rotation.y+=((swing?(i?1:-1)*1.7:0)-f.rotation.y)*.15);
+if(mp||phase!='stash'&&phase!='search')return;
+const actor=phase=='stash'?D:K,who=phase=='stash'?dad:kid,spot=phase=='stash'?S[hid]:opening?S[near]:S[list[0]]||dad;D.g.visible=true;K.g.visible=true;
+const wx=(who.x-.5)*10,wz=(who.y-.5)*10,tx=(spot.x-.5)*10,tz=(spot.y-.5)*10,by=(who.f||0)*3.2;
+if(Math.hypot(tx-wx,tz-wz)>.05)face=Math.atan2(tx-wx,tz-wz);
+if(phase=='stash'||opening){actor.g.rotation.y=face||0;actor.arms.forEach((m,i)=>m.rotation.x=-1.5+Math.sin(clock*12+i*3)*.5);actor.head.rotation.x=.4;actor.g.position.y=by-Math.abs(Math.sin(clock*6))*.12}
+const d=Math.hypot(wx,wz)||1;let cx0,cz0;if(phase=='stash'){cx0=wx-wx/d*2.6+.6;cz0=wz-wz/d*2.6}else{const a=face||0;cx0=wx-Math.sin(a)*1.8;cz0=wz-Math.cos(a)*1.8}
+const lim=v=>Math.max(-4.8,Math.min(4.8,v));cam.position.lerp(new T.Vector3(lim(cx0),by+2.5,lim(cz0)),.12);cam.lookAt(wx,by+.9,wz);$('held').style.display='none';ren.render(scene,cam)};
+</script>
 </body></html>
+
