@@ -220,7 +220,7 @@ t.textContent=phase=='sneak'?(k?T2('Play the iPad for 15 seconds. Don’t get ca
 const x=k&&phase=='sneak'?T2(on?'Stop':'📱 Play iPad',on?'停下':'📱 玩 iPad'):k&&phase=='search'?T2('🔍 Search','🔍 搜索'):phase=='over'&&host?T2('Next Round','下一局'):'';b.textContent=x;b.disabled=false;b.style.visibility=x?'visible':'hidden'}
 let me={x:.5,y:.65,f:0};
 const npc=[sis,bro,mom].map((a,i)=>({a,p:{x:.3+i*.2,y:.4,f:0},g:{x:.3+i*.2,y:.4,f:0}}));
-function family(){npc.forEach((n,i)=>{n.a.g.visible=true;if(Math.random()<.008)n.g={x:.25+Math.random()*.5,y:.25+Math.random()*.5,f:0};n.p=go(n.p,n.g,.0015);n.a.pad.visible=i==1||i==0&&!!window.sisOn||i==2&&!!window.momHas;move(n.a,n.p)})}
+function family(){npc.forEach((n,i)=>{n.a.g.visible=true;if(Math.random()<.008)n.g={x:.25+Math.random()*.5,y:.25+Math.random()*.5,f:0};n.p=go(n.p,n.g,.0015);n.a.pad.visible=i==1&&!window.got3||i==0&&!!window.sisOn||i==2&&!!window.momHas;move(n.a,n.p)})}
 const solo={tick,draw,btn:$('btn').onclick};
 tick=dt=>mp?mpTick($('home').style.display!='none'?.016:dt):solo.tick(dt);
 draw=()=>{if(!mp&&$('home').style.display=='none')family();solo.draw();if(mp){hook();ren.render(scene,cam)}};
@@ -367,22 +367,22 @@ if(got1&&phase=='sneak'){playing=looking=false;mood=99}
 tick2(dt);
 if(was=='sneak'&&phase=='hide')got1=true;
 if(phase=='sneak')sister(dt);
-if(was=='stash'&&phase=='search'){hidden.push(hid);if(got1&&got2){time=55}else{phase='sneak';hid=undefined;time=Math.max(30,sneakLeft);mood=got1?99:2;say(T2('One hidden! Now catch the other kid.','藏好一台了！再去抓另一个孩子。'))}}
+if(was=='stash'&&phase=='search'){hidden.push(hid);if(got1&&got2&&window.got3&&!window.newOut){time=70}else{phase='sneak';hid=undefined;time=Math.max(30,sneakLeft);mood=got1?99:2;say(T2('One hidden! Now catch the other kid.','藏好一台了！再去抓另一个孩子。'))}}
 if(was=='sneak')sneakLeft=left;
 if(phase=='search'){if(was!='search'){sl=S.map((q,i)=>i).filter(i=>S[i].x<2).sort(()=>Math.random()-.5);w2=3}
 if((w2-=dt)<=0&&sl.length){k2=go(k2,S[sl[0]],.18*dt);if(dist(k2,S[sl[0]])<.02){w2=1.5;sl.shift()}}
 if([kid,k2].some(q=>hidden.some(n=>dist(q,S[n])<.03))){ks++;end(T2('The kids found an iPad!','孩子们找到了一台 iPad！'))}}
 npc[0].p=npc[0].g=k2;window.sisOn=on2&&phase=='sneak'};
 let sneakLeft=90,sl=[],w2=0;
-const draw2=draw;draw=()=>{eyes2.visible=look2&&phase=='sneak'&&!mp;draw2();if(mp)return;if(!(got1&&got2))go2.style.display='none';if(hidden.includes(sec))put.style.display='none';
-if(['sneak','hide','search'].includes(phase))$('score').textContent+='  📱 '+hidden.length+'/2'};
+const draw2=draw;draw=()=>{eyes2.visible=look2&&phase=='sneak'&&!mp;draw2();if(mp)return;if(!(got1&&got2))go2.style.display='none';
+if(['sneak','hide','search'].includes(phase))$('score').textContent+='  📱 '+hidden.length+'/'+(window.hasNew?4:3)};
 </script>
 <script>
 let mo={x:.8,y:.3,f:0},momSpot=null;
 const start3=start;start=()=>{start3();mo={x:.8,y:.3,f:0};momSpot=null;window.momHas=false;say(T2('Catch the Kid! Mom is after Sister’s iPad.','去抓孩子！妈妈去拿姐姐的 iPad。'))};
 const tick3=tick;tick=dt=>{tick3(dt);if(mp||$('home').style.display!='none')return;
 if(momSpot!==null){mo=go(mo,S[momSpot],.12*dt);if(dist(mo,S[momSpot])<.02){const n=momSpot;momSpot=null;window.momHas=false;say(T2('Mom hid Sister’s iPad!','妈妈把姐姐的 iPad 藏好了！'));if(got1&&phase=='sneak'){hid=n;phase='stash';stash=.01}else hidden.push(n)}}
-else if(!got2&&phase=='sneak'&&on2){mo=go(mo,k2,.08*dt);
+else if(false){mo=go(mo,k2,.08*dt);
 if(look2&&dist(mo,k2)<.25){on2=look2=false;m2=3;say(T2('Sister saw Mom and hid her iPad.','姐姐看见妈妈了，把 iPad 藏起来了。'))}
 else if(dist(mo,k2)<.11){got2=true;on2=look2=false;window.momHas=true;const c=S.map((q,i)=>i).filter(i=>S[i].x<2&&i!==sec&&!hidden.includes(i));momSpot=c[Math.floor(Math.random()*c.length)];say(T2('Mom got Sister’s iPad!','妈妈拿到姐姐的 iPad 了！'))}}
 npc[2].p=npc[2].g=mo};
@@ -514,4 +514,98 @@ const nd=nearDoor;nearDoor=()=>{const d=D.find(d=>gap(dad,d)<1.1);return d?d.k:n
 const side=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));const al=allowed;allowed=(a,b)=>{if(!al(a,b))return false;const p=at(a),q=at(b);return !segs.some(([f,x1,z1,x2,z2,k])=>f==(a.f||0)&&(k<0||!open[k])&&side(p,q,[x1,z1])!=side(p,q,[x2,z2])&&side([x1,z1],[x2,z2],p)!=side([x1,z1],[x2,z2],q))};
 const t=tick;tick=dt=>{t(dt);if($('home').style.display!='none')return;for(const d of D)if(mp||gap(kid,d)<.8||gap(k2,d)<.8||gap(mo,d)<.8||hid!==undefined&&gap(dad,d)<.8)open[d.k]=true}})();
 </script>
+<script>
+(()=>{const U=3.2,C=[0xc0392b,0x2980b9,0xf39c12,0x27ae60,0x8e44ad],B=(w,h2,d,c,x,y,z,m)=>{const o=box(w,h2,d,c,x,y,z);o.material.map=m||cloth;return o},W=(w,h2,d,c,x,y,z)=>B(w,h2,d,c,x,y,z,timber);
+const glow=(r,x,y,z)=>{ball(r,0xffffff,x,y,z).material=new T.MeshBasicMaterial({color:0xfff0c0})};
+const plant=(x,y,z,k=1)=>{cyl(.18*k,.13*k,.3*k,0xb5651d,x,y+.15*k,z);for(let i=0;i<6;i++)ball(.14*k,i%2?0x2e7d32:0x43a047,x+Math.cos(i)*.13*k,y+.45*k+i*.05*k,z+Math.sin(i)*.13*k)};
+const picture=(x,y,z,side,c)=>{W(side?.05:.62,.5,side?.62:.05,0x5d4037,x,y,z);B(side?.07:.5,.38,side?.5:.07,c,x,y,z)};
+const curtain=(x,y,z)=>{B(2.4,.06,.06,0x5d4037,x,y+.9,z);for(const k of [-1,1])for(let i=0;i<3;i++)cyl(.07,.1,1.7,0xc9a86a,x+k*(1.05+i*.11),y,z)};
+for(const x of [-2.4,2.4])curtain(x,1.8,-4.9);
+[[-4.96,1.9,-2.6],[-4.96,1.9,.8],[4.96,1.9,-1.6],[4.96,1.9,.2]].forEach(([x,y,z],i)=>picture(x,y,z,1,C[i]));
+for(const x of [-.8,-.55,.55,.8]){cyl(.06,.06,.22,0xd9c7a0,x,1.73,-4.6)}B(.34,.42,.04,0xbfd9ea,0,1.85,-4.58);
+for(const x of [-2.1,-1.7,-1.3])W(.28,.05,.2,0x5d4037,x,.63,-2.6);cyl(.07,.06,.14,0xffffff,-1.1,.68,-2.45);
+for(const [x,z] of [[2.2,-2.9],[3,-2.9],[2.2,-2.3],[3,-2.3]]){cyl(.18,.16,.02,0xffffff,x,.87,z);cyl(.05,.04,.14,0xbfe3f5,x+.2,.93,z)}cyl(.25,.15,.12,0x8b5a2b,2.6,.92,-2.6);for(let i=0;i<4;i++)ball(.08,[0xe53935,0xfdd835,0xff9800,0x7cb342][i],2.5+i%2*.18,1.02,-2.68+(i>1)*.16);
+for(const [x,z] of [[2.6,-2.6],[-8,-1.6]]){cyl(.015,.015,.7,0x333333,x,2.65,z);cyl(.1,.28,.22,0x2f3542,x,2.25,z);glow(.11,x,2.14,z)}
+B(1,.05,.8,0x222222,-10,.96,-4.65);for(const x of [-10.2,-9.8])for(const z of [-4.8,-4.5])cyl(.13,.13,.03,0x555555,x,.99,z);B(.8,.45,.35,0x444444,-7.8,1.25,-4.75);B(.5,.3,.02,0x111111,-7.9,1.25,-4.56);B(.7,.04,.45,0x90a4ae,-6.6,.91,-4.6);cyl(.025,.025,.35,0xbbbbbb,-6.6,1.1,-4.8);cyl(.2,.12,.12,0xd9a066,-8,1.04,-1.6);for(let i=0;i<4;i++)ball(.09,[0xff9800,0xe53935][i%2],-8.1+i*.07,1.14,-1.6);
+for(const x of [-1.5,-1.15]){B(.2,.14,.38,0x6d4c41,x,.08,4.7);B(.2,.22,.18,0x6d4c41,x,.2,4.8)}W(1.6,.1,.18,0x5d4037,-1.9,1.9,4.95);for(let i=0;i<3;i++)B(.34,.85,.14,[0x8d6e63,0x455a64,0x6d4c41][i],-2.45+i*.5,1.4,4.9);
+plant(4.4,0,-3.9,1.5);plant(-4.5,0,-4.4,1.3);plant(-10.6,.96,3,.8);plant(.5,U,4.6,1.2);
+const fan=new T.Group();cyl(.04,.04,.3,0x8d6e63,0,.15,0,fan);ball(.14,0x8d6e63,0,0,0,fan);for(let i=0;i<4;i++){const a=new T.Group();a.rotation.y=i*Math.PI/2;box(.9,.03,.22,0x6d4c41,.55,0,0,a);fan.add(a)}fan.position.set(-.5,2.7,-1);scene.add(fan);
+for(const [x,c] of [[-4.3,0x8d6e63],[-1.1,0xf4a7b9],[4.3,0x90a4ae]]){ball(.17,c,x,U+1.05,-4.1);ball(.12,c,x,U+1.3,-4.1);for(const k of [-1,1])ball(.05,c,x+k*.09,U+1.4,-4.1)}
+[-3.33,0,3.33].forEach((x,i)=>{picture(x-1,U+1.8,-4.95,0,C[i]);picture(x+1,U+1.7,-4.95,0,C[i+2]);ball(.14,C[i],x+.8,U+.17,-1.2);for(let j=0;j<3;j++)B(.22,.22,.22,C[(i+j)%5],x-.5+j*.3,U+.15,-.9);glow(.16,x,5.65,-2.5)});
+for(const [x,z] of [[-4.2,5.5],[-3.4,5.6],[3.6,5.6],[4.4,5.5],[-6,6],[-7,6],[-9,6]])ball(.45,0x388e3c,x,.3,z);
+cyl(.05,.05,1,0x5d4037,-1.3,.5,12.8);B(.3,.25,.5,0x1e3a8a,-1.3,1.1,12.8);B(.04,.2,.1,0xe53935,-1.13,1.28,12.9);
+for(const x of [-36,-12,12,36])for(const z of [22,46,70]){cyl(.1,.13,4,0x37474f,x+3.6,2,z);B(1,.1,.3,0x37474f,x+3.2,4,z);glow(.2,x+2.8,3.9,z)}
+const t=tick;tick=dt=>{t(dt);fan.rotation.y+=dt*4}})();
+</script>
+<script>
+(()=>{const gray=scene.children.find(o=>o.type=='Group'&&Math.abs(o.position.x-6.3)<.01&&Math.abs(o.position.z-10.4)<.01)||car.clone();
+const B=(w,h2,d,c,x,y,z,p)=>{const m=box(w,h2,d,c,x,y,z,p);m.material.map=cloth;return m};
+const gdoors=[3.2,6.3].map(x=>{const g=new T.Group();for(let i=0;i<6;i++)B(2.95,.37,.1,i%2?0xf5f0e6:0xe4ddd0,0,.2+i*.39,0,g);g.position.set(x,0,12.05);scene.add(g);return g});
+B(14,.2,8,0x777777,24,-.14,11);B(12,4,.3,0xf1e9d8,24,2,7);for(const x of [18,30])B(.3,4,5,0xf1e9d8,x,2,9.5);B(12.6,.4,5.6,0x1b8a4b,24,4.2,9.5);for(const x of [20,28])B(3,2,.1,0x9fd0f5,x,1.6,12);const shopDoor=[-1,1].map(k=>B(1.2,2.6,.08,0xbfe3f5,24+k*.62,1.3,12));
+for(const x of [19.5,21,27,28.5])for(let i=0;i<3;i++){B(1.2,.1,.6,0x8b5a2b,x,.6+i*.7,8);for(let j=0;j<4;j++)B(.2,.3,.25,[0xe53935,0xfdd835,0x1e88e5,0x43a047][(i+j)%4],x-.45+j*.3,.8+i*.7,8)}
+const sg=sprite('🛒 MARKET');sg.position.set(24,5.3,12);sg.scale.set(6,2.2,1);scene.add(sg);
+const heads=[[.32,0xd9a07b,1.5],[-.36,0xd9a07b,1.3]].map(([x,c,y])=>{const m=ball(.22,c,x,y,-.3,gray);m.visible=false;return m});
+const P=[[6.3,10.4],[6.3,18],[24,18],[24,14]];let away=false,done=false,i=1,dir=1,wait=0,px=6.3,pz=10.4;
+const home=()=>{away=false;px=6.3;pz=10.4;gray.position.set(px,0,pz);gray.rotation.y=0;heads.forEach(m=>m.visible=false);K.g.visible=true};
+const s=start;start=()=>{s();home();done=false};
+const t=tick;tick=dt=>{t(dt);if(mp||$('home').style.display!='none')return;
+if(!done&&got1&&momSpot===null&&(phase=='hide'||phase=='sneak')){done=away=true;i=1;dir=1;wait=0;heads.forEach(m=>m.visible=true);say(T2('Mom is driving the Kid to the supermarket. Hide the iPad now!','妈妈开车带孩子去超市了，快把 iPad 藏好！'))}
+if(!away)return;if(phase=='search'||phase=='over'||phase=='drive'){home();return}
+mo={x:9,y:9,f:0};
+if(wait>0){wait-=dt;return}
+const [tx,tz]=P[i],dx=tx-px,dz=tz-pz,d=Math.hypot(dx,dz),m=6*dt;
+if(d<=m){px=tx;pz=tz;i+=dir;if(i==P.length){dir=-1;i=P.length-2;wait=14;window.atShop=true}else if(i<0){window.tripDone=true;home();mo={x:.8,y:.3,f:0};say(T2('Mom and the Kid are back!','妈妈和孩子回来了！'))}}else{px+=dx/d*m;pz+=dz/d*m;gray.rotation.y=Math.atan2(dx,dz)}
+if(away)gray.position.set(px,0,pz)};
+const mv=move;move=(c,p)=>{mv(c,p);if(away&&(c===K||c===mom))c.g.visible=false};
+const dr=draw;draw=()=>{const near=Math.hypot((dad.x-.5)*10-4.7,(dad.y-.5)*10-11)<4;gdoors.forEach((g,k)=>{const up=k?away&&pz<14:near||phase=='drive';g.position.y+=((up?2.35:0)-g.position.y)*.12});const at=away&&Math.abs(pz-14)<2&&px>22;shopDoor.forEach((m,k)=>m.position.x+=((24+(k?1:-1)*(at?1.7:.62))-m.position.x)*.1);dr()}})();
+</script>
+<script>
+(()=>{window.got3=false;let look=false,lt=2,reach=0;const eyes=sprite('👀');eyes.position.y=2.4;bro.g.add(eyes);eyes.visible=false;
+const extra=[0,1,2].map(()=>{const g=new T.Group();g.visible=false;return addSpot('Secret spot',9,9,g)});
+const plain=S.map((q,i)=>i).filter(i=>i!==sec&&!extra.includes(i));
+const drawers=plain.map(i=>{const d=new T.Group();box(.55,.2,.35,0xc8a165,0,0,0,d);box(.57,.06,.04,0x5d4037,0,.08,.18,d);box(.3,.02,.2,0x222222,0,.11,0,d);d.position.set(0,.45,0);d.visible=false;groups[i].add(d);return{i,d,open:false,v:0}});
+const close=()=>drawers.find(o=>(S[o.i].f||0)==(dad.f||0)&&Math.hypot(S[o.i].x-dad.x,S[o.i].y-dad.y)<.16);
+const btn=document.createElement('button');btn.id='open';btn.style.cssText='position:absolute;left:8px;top:120px;z-index:3;display:none';H.appendChild(btn);
+btn.onpointerdown=e=>{e.stopPropagation();const o=close();if(!o)return;o.open=!o.open;reach=1;if(o.open&&typeof hidden!='undefined'&&hidden.includes(o.i))say(T2('Your hidden iPad is in here.','你藏的 iPad 在这里。'))};
+put.onpointerdown=e=>{e.stopPropagation();if(phase!='hide'||mp||dad.y>.97)return;const i=[sec,...extra].find(i=>!hidden.includes(i));if(i===undefined)return;Object.assign(S[i],{x:dad.x,y:dad.y,f:dad.f});world(groups[i],S[i]);hid=i;target=S[i];reach=1;say(T2('Hiding it right here...','就藏在这里…'))};
+const s=start;start=()=>{s();window.got3=false;look=false;extra.forEach(i=>{S[i].x=S[i].y=9;world(groups[i],S[i])});drawers.forEach(o=>o.open=false)};
+const t=tick;tick=dt=>{t(dt);if(mp||$('home').style.display!='none')return;if(window.got3||phase!='sneak'){look=false;return}
+if((lt-=dt)<=0){look=!look;lt=look?1:rnd(1.5,3)}const p=npc[1].p;if(look&&dist(dad,p)<.3)return;
+if(dist(dad,p)<.11){window.got3=true;target=dad;phase='hide';say(T2('Got Brother’s iPad! Now hide it.','拿到弟弟的 iPad！快藏起来。'))}};
+const hg=cam.children[0];const d=draw;draw=()=>{const solo=!mp&&$('home').style.display=='none';eyes.visible=look&&!mp;drawers.forEach(o=>{o.v+=((o.open?1:0)-o.v)*.12;o.d.visible=o.v>.03;o.d.position.z=o.v*.65});
+reach=Math.max(0,reach-.04);if(hg&&hg.children)hg.children.forEach(a=>a.position.z=-.62-Math.sin(reach*Math.PI)*.35);
+const o=solo&&['sneak','hide','edit'].includes(phase)&&close();btn.style.display=o?'block':'none';if(o)btn.textContent=o.open?T2('✋ Close','✋ 关上'):T2('🖐️ Open','🖐️ 打开');d()}})();
+</script>
+<script>
+(()=>{let st=0,used=false,sit=false,pos=[];const mk=(css,f)=>{const b=document.createElement('button');b.style.cssText='position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);white-space:nowrap;'+css;H.appendChild(b);b.onpointerdown=e=>{e.stopPropagation();f()};return b};
+const sitB=mk('bottom:190px',()=>{sit=!sit}),lockB=mk('top:42%',()=>{if(used)return;used=true;st=60;pos=[{...kid,f:0},{...k2,f:0},{...npc[1].p,f:0}].map((q,i)=>({x:.35+i*.15,y:.4,f:0}));say(T2('Screen Time is on! No iPads for 1 hour. The kids are playing with the balls.','屏幕使用时间已开启！一小时不能玩 iPad，孩子们去玩球了。'))});
+const s=start;start=()=>{s();st=0;used=sit=false};
+const t=tick;tick=dt=>{const solo=!mp&&$('home').style.display=='none',on=solo&&st>0&&phase=='sneak',left=time,g3=window.got3;
+if(sit){vx=vy=sx=sy=0}if(on){playing=looking=on2=look2=false;mood=m2=99;window.got3=true}
+t(dt);if(!on)return;window.got3=g3;time=left;st-=dt;playing=false;window.sisOn=false;
+pos=pos.map((p,i)=>{const b=balls[i].m.position,q=go(p,{x:b.x/10+.5,y:b.z/10+.5,f:0},.12*dt),x=(q.x-.5)*10,z=(q.y-.5)*10;for(const o of balls){const dx=o.m.position.x-x,dz=o.m.position.z-z,d=Math.hypot(dx,dz);if(!o.f&&d<.65&&d>0){o.vx=dx/d*3;o.vz=dz/d*3;o.vy=3}}return q});
+kid=pos[0];goal=kid;k2=g2=pos[1];npc[0].p=npc[0].g=k2;npc[1].p=npc[1].g=pos[2];
+if(st<=0){mood=m2=2;say(T2('Screen Time is over. Back to bed with the iPads!','屏幕使用时间结束，孩子们回床玩 iPad 了！'))}};
+start.back=()=>{const beds=[.17,.5,.83].map(x=>({x,y:.2,f:1}));kid=goal=beds[0];k2=g2=beds[1]};
+const mv=move;move=(c,p)=>{mv(c,p);if(st>0&&(c===K||c===sis||c===bro))c.pad.visible=false};
+const d=draw;draw=()=>{d();const solo=!mp&&$('home').style.display=='none'&&(phase=='sneak'||phase=='hide'),near=solo&&!dad.f&&Math.hypot((dad.x-.5)*10+3.6,(dad.y-.5)*10-3.95)<1;if(!near)sit=false;
+sitB.style.display=near?'block':'none';sitB.textContent=sit?T2('Stand up','站起来'):T2('🪑 Sit','🪑 坐下');lockB.style.display=sit?'block':'none';lockB.textContent=used?T2('Screen Time already used','本局已使用过'):T2('💻 Put on Screen Time','💻 开启屏幕使用时间');
+if(st>0&&phase=='sneak')$('score').textContent+='  ⏳ '+Math.ceil(st)+' min';
+if(sit){cam.position.set(-3.6,1.35,3.8);cam.lookAt(-3.6,1.1,4.75);ren.render(scene,cam)}}})();
+</script>
+<script>
+(()=>{const i=S.findIndex(q=>q.n=='Drawer');S[i].x=-.3;S[i].y=.89;world(groups[i],S[i])})();
+</script>
+<script>
+(()=>{const gray=scene.children.find(o=>o.type=='Group'&&Math.abs(o.position.x-6.3)<.01&&Math.abs(o.position.z-10.4)<.01)||car;let stage=0;window.newOut=window.hasNew=false;
+const pad=box(.62,.47,.07,0xff4fa3,0,0,0);box(.54,.39,.02,0xfff176,0,0,.045,pad);pad.visible=false;K.g.add(pad);
+const s=start;start=()=>{s();stage=0;window.newOut=window.hasNew=false};
+const t=tick;tick=dt=>{t(dt);if(mp||$('home').style.display!='none')return;const p=gray.position;
+if(stage==0&&got1){window.atShop=window.tripDone=false;stage=1;window.newOut=window.hasNew=true}
+else if(stage==1&&window.atShop){stage=2;say(T2('Mom is buying a new iPad at the supermarket!','妈妈在超市买新 iPad！'))}
+else if(stage==2&&window.tripDone){stage=3;time=Math.max(time,0)+60;say(T2('Mom bought a new iPad! The Kid is playing it. Grab it!','妈妈买了新 iPad！孩子正在玩，快去拿！'))}
+else if(stage==3&&phase=='sneak'&&dist(dad,kid)<.11){stage=4;window.newOut=false;target=dad;phase='hide';say(T2('Got the new iPad! Hide it.','拿到新 iPad 了！快藏起来。'))}};
+const mv=move;move=(c,p)=>{mv(c,p);if(c!==K)return;const on=stage==3&&!mp&&phase=='sneak';pad.visible=on;if(on){c.pad.visible=false;const lie=c.g.rotation.x>1;pad.position.set(0,lie?2.05:1,lie?-.05:.57)}}})();
+</script>
 </body></html>
+
