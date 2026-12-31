@@ -608,4 +608,3 @@ else if(stage==3&&phase=='sneak'&&dist(dad,kid)<.11){stage=4;window.newOut=false
 const mv=move;move=(c,p)=>{mv(c,p);if(c!==K)return;const on=stage==3&&!mp&&phase=='sneak';pad.visible=on;if(on){c.pad.visible=false;const lie=c.g.rotation.x>1;pad.position.set(0,lie?2.05:1,lie?-.05:.57)}}})();
 </script>
 </body></html>
-
