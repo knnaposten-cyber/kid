@@ -186,7 +186,7 @@ pane.innerHTML='<p>Pair code / 配对码<br><small>Both players type the same co
 $('soon').after(pane);const blind=document.createElement('div');blind.id='blind';blind.textContent='🙈 No peeking! / 不许偷看！';H.appendChild(blind);
 $('multi').onclick=()=>{pane.style.display='block'};
 $('join').onclick=async()=>{const code=$('code').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!code){$('pst').textContent=T2('Type a code first','请先输入代码');return}
-$('pst').textContent=T2('Connecting...','连接中…');try{const lobby=window.claude&&await claude.use('room');if(!lobby)throw 0;if(net)await net.leave();net=await lobby.join('pair-'+code);joined=Date.now();G=null;rn=-1;mp=true;net.presence({j:joined,n:-1,g:null});$('pst').textContent=T2('Waiting for player 2...','等待第二位玩家…')}catch(e){$('pst').textContent=T2('Could not connect. Both players must be signed in and have access.','无法连接。两人都需要登录并有访问权限。')}};
+$('pst').textContent=T2('Connecting...','连接中…');try{const lobby=window.claude&&await claude.use('room');if(!lobby)throw 0;if(net)await net.leave();net=await lobby.join('pair-'+code);net.onPeers(c=>{$('pst').textContent=T2('Players connected: ','已连接玩家：')+c.peers.length+(c.peers.length<2?T2(' (waiting for the other person)','（等待对方）'):'')});joined=Date.now();G=null;rn=-1;mp=true;net.presence({j:joined,n:-1,g:null});$('pst').textContent=T2('Waiting for player 2...','等待第二位玩家…')}catch(e){$('pst').textContent=T2('Could not connect. Both players must be signed in and have access.','无法连接。两人都需要登录并有访问权限。')}};
 $('play').addEventListener('click',()=>{mp=false;if(net){net.leave();net=null}K.g.visible=true;blind.style.display='none';pane.style.display='none'});
 const sis=person(0xff6b9d,0x5f27cd,.75),bro=person(0x10ac84,0x222f3e,.7),mom=person(0xa55eea,0x576574,1.05);
 const ROLES=['dad','kid','sis','bro','mom'],AV={dad:D,kid:K,sis,bro,mom},NAME={dad:['Dad','爸爸'],kid:['Kid','孩子'],sis:['Sister','姐姐'],bro:['Brother','弟弟'],mom:['Mom','妈妈']};
@@ -577,20 +577,23 @@ reach=Math.max(0,reach-.04);if(hg&&hg.children)hg.children.forEach(a=>a.position
 const o=solo&&['sneak','hide','edit'].includes(phase)&&close();btn.style.display=o?'block':'none';if(o)btn.textContent=o.open?T2('✋ Close','✋ 关上'):T2('🖐️ Open','🖐️ 打开');d()}})();
 </script>
 <script>
-(()=>{let st=0,used=false,sit=false,pos=[];const mk=(css,f)=>{const b=document.createElement('button');b.style.cssText='position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);white-space:nowrap;'+css;H.appendChild(b);b.onpointerdown=e=>{e.stopPropagation();f()};return b};
-const sitB=mk('bottom:190px',()=>{sit=!sit}),lockB=mk('top:42%',()=>{if(used)return;used=true;st=60;pos=[{...kid,f:0},{...k2,f:0},{...npc[1].p,f:0}].map((q,i)=>({x:.35+i*.15,y:.4,f:0}));say(T2('Screen Time is on! No iPads for 1 hour. The kids are playing with the balls.','屏幕使用时间已开启！一小时不能玩 iPad，孩子们去玩球了。'))});
-const s=start;start=()=>{s();st=0;used=sit=false};
-const t=tick;tick=dt=>{const solo=!mp&&$('home').style.display=='none',on=solo&&st>0&&phase=='sneak',left=time,g3=window.got3;
+(()=>{let st=0,allow=0,used=false,sit=false,pos=[];const mk=(css,f)=>{const b=document.createElement('button');b.style.cssText='position:absolute;z-index:4;display:none;left:50%;transform:translateX(-50%);white-space:nowrap;'+css;H.appendChild(b);b.onpointerdown=e=>{e.stopPropagation();f()};return b};
+const sitB=mk('bottom:190px',()=>{sit=!sit;dad=sit?{x:.14,y:.895,f:0}:{x:.29,y:.92,f:0};target=dad;open[8]=true;yaw=sit?Math.PI:Math.PI/2}),lockB=mk('top:42%',()=>{if(st>0){st=0;used=false;mood=m2=2;say(T2('Screen Time unlocked! The kids can play again.','已解锁！孩子们又能玩 iPad 了。'));return}if(used)return;used=true;allow=60;say(T2('Screen Time set! The kids get 1 more hour, then their iPads lock.','屏幕使用时间已设置！孩子还能玩一小时，然后 iPad 就锁住。'))});
+const beds=[],left3=i=>i==0?!got1||window.newOut:i==1?!got2:!window.got3,pads=[0,1,2].map(()=>{const m=box(.55,.07,.4,0x222222,0,-9,0);box(.48,.02,.33,0x4fc3f7,0,.045,0,m);m.visible=false;return m});
+const lock=()=>{st=1e9;beds[0]={...kid};beds[1]={...k2};beds[2]={...npc[1].p};pos=[0,1,2].map(i=>({x:.35+i*.15,y:.4,f:0}));say(T2('Time is up! The locked iPads are on the beds. Go grab them!','时间到！iPad 锁住了，就放在床上，快去拿！'))};
+const s=start;start=()=>{s();st=allow=0;used=sit=false};
+const t=tick;tick=dt=>{const solo=!mp&&$('home').style.display=='none';if(solo&&allow>0&&(phase=='sneak'||phase=='hide')&&(allow-=dt)<=0){allow=0;lock()}const on=solo&&st>0&&phase=='sneak',left=time,g3=window.got3;
 if(sit){vx=vy=sx=sy=0}if(on){playing=looking=on2=look2=false;mood=m2=99;window.got3=true}
-t(dt);if(!on)return;window.got3=g3;time=left;st-=dt;playing=false;window.sisOn=false;
+t(dt);if(!on)return;for(let i=0;i<beds.length;i++)if(phase=='sneak'&&left3(i)&&dist(dad,beds[i])<.11){if(i==0){got1=true;window.newOut=false}else if(i==1)got2=true;else window.got3=true;target=dad;phase='hide';say(T2('Got a locked iPad! Hide it.','拿到锁住的 iPad！快藏起来。'));break}
+window.got3=g3;time=left;st-=dt;playing=false;window.sisOn=false;
 pos=pos.map((p,i)=>{const b=balls[i].m.position,q=go(p,{x:b.x/10+.5,y:b.z/10+.5,f:0},.12*dt),x=(q.x-.5)*10,z=(q.y-.5)*10;for(const o of balls){const dx=o.m.position.x-x,dz=o.m.position.z-z,d=Math.hypot(dx,dz);if(!o.f&&d<.65&&d>0){o.vx=dx/d*3;o.vz=dz/d*3;o.vy=3}}return q});
 kid=pos[0];goal=kid;k2=g2=pos[1];npc[0].p=npc[0].g=k2;npc[1].p=npc[1].g=pos[2];
-if(st<=0){mood=m2=2;say(T2('Screen Time is over. Back to bed with the iPads!','屏幕使用时间结束，孩子们回床玩 iPad 了！'))}};
-start.back=()=>{const beds=[.17,.5,.83].map(x=>({x,y:.2,f:1}));kid=goal=beds[0];k2=g2=beds[1]};
+if(st<=0){st=.001;ds++;end(T2('Screen Time worked! No more iPads today. Dad wins!','屏幕使用时间生效！今天不能再玩了，爸爸赢了！'))}};
+const dp=draw;draw=()=>{pads.forEach((m,i)=>{const b=beds[i];m.visible=!mp&&st>0&&!!b&&left3(i);if(b)m.position.set((b.x-.5)*10,4.3,(b.y-.5)*10)});dp()};
 const mv=move;move=(c,p)=>{mv(c,p);if(st>0&&(c===K||c===sis||c===bro))c.pad.visible=false};
-const d=draw;draw=()=>{d();const solo=!mp&&$('home').style.display=='none'&&(phase=='sneak'||phase=='hide'),near=solo&&!dad.f&&Math.hypot((dad.x-.5)*10+3.6,(dad.y-.5)*10-3.95)<1;if(!near)sit=false;
-sitB.style.display=near?'block':'none';sitB.textContent=sit?T2('Stand up','站起来'):T2('🪑 Sit','🪑 坐下');lockB.style.display=sit?'block':'none';lockB.textContent=used?T2('Screen Time already used','本局已使用过'):T2('💻 Put on Screen Time','💻 开启屏幕使用时间');
-if(st>0&&phase=='sneak')$('score').textContent+='  ⏳ '+Math.ceil(st)+' min';
+const d=draw;draw=()=>{d();const solo=!mp&&$('home').style.display=='none'&&(phase=='sneak'||phase=='hide'),near=solo&&!dad.f&&dad.x<.36&&dad.y>.76&&dad.y<1;if(!near)sit=false;
+sitB.style.display=near?'block':'none';sitB.textContent=sit?T2('Stand up','站起来'):T2('💻 Sit at computer','💻 坐到电脑前');lockB.style.display=sit?'block':'none';lockB.textContent=st>0?T2('🔓 Unlock Screen Time','🔓 解锁屏幕使用时间'):used?T2('Screen Time already used','本局已使用过'):T2('💻 Put on Screen Time','💻 开启屏幕使用时间');
+if(allow>0&&(phase=='sneak'||phase=='hide'))$('score').textContent+='  ⏳ '+Math.ceil(allow)+' min';
 if(sit){cam.position.set(-3.6,1.35,3.8);cam.lookAt(-3.6,1.1,4.75);ren.render(scene,cam)}}})();
 </script>
 <script>
