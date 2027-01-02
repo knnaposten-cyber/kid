@@ -186,7 +186,7 @@ pane.innerHTML='<p>Pair code / 配对码<br><small>Both players type the same co
 $('soon').after(pane);const blind=document.createElement('div');blind.id='blind';blind.textContent='🙈 No peeking! / 不许偷看！';H.appendChild(blind);
 $('multi').onclick=()=>{pane.style.display='block'};
 $('join').onclick=async()=>{const code=$('code').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!code){$('pst').textContent=T2('Type a code first','请先输入代码');return}
-$('pst').textContent=T2('Connecting...','连接中…');try{const lobby=window.claude&&await claude.use('room');if(!lobby)throw 0;if(net)await net.leave();net=await lobby.join('pair-'+(window.mpKind||'')+code);net.onPeers(c=>{$('pst').textContent=T2('Players connected: ','已连接玩家：')+c.peers.length+(c.peers.length<2?T2(' (waiting for the other person)','（等待对方）'):'')});joined=Date.now();G=null;rn=-1;mp=true;net.presence({j:joined,n:-1,g:null});$('pst').textContent=T2('Waiting for player 2...','等待第二位玩家…')}catch(e){$('pst').textContent=T2('Could not connect. Both players must be signed in and have access.','无法连接。两人都需要登录并有访问权限。')}};
+$('pst').textContent=T2('Connecting...','连接中…');try{const lobby=window.claude&&await claude.use('room');if(!lobby)throw 0;if(net)await net.leave();net=await lobby.join('pair-'+(window.mpKind||'')+code);net.onPeers(c=>{$('pst').textContent=T2('Players connected: ','已连接玩家：')+c.peers.length+(c.peers.length<2?T2(' (waiting for the other person)','（等待对方）'):'')});joined=Date.now();G=null;rn=-1;mp=true;net.presence({j:joined,n:-1,g:null});$('pst').textContent=T2('Waiting for player 2...','等待第二位玩家…')}catch(e){$('pst').textContent='['+((e&&e.code)||'no_room')+'] '+T2('Could not connect. Both players must be signed in and have access.','无法连接。两人都需要登录并有访问权限。')}};
 $('play').addEventListener('click',()=>{mp=false;if(net){net.leave();net=null}K.g.visible=true;blind.style.display='none';pane.style.display='none'});
 const sis=person(0xff6b9d,0x5f27cd,.75),bro=person(0x10ac84,0x222f3e,.7),mom=person(0xa55eea,0x576574,1.05);
 const ROLES=['dad','kid','sis','bro','mom'],AV={dad:D,kid:K,sis,bro,mom},NAME={dad:['Dad','爸爸'],kid:['Kid','孩子'],sis:['Sister','姐姐'],bro:['Brother','弟弟'],mom:['Mom','妈妈']};
@@ -616,5 +616,63 @@ const choose=(kind,en,cn)=>{const b=document.createElement('button');row.appendC
 const hot=choose('hs-','Same Wi-Fi: both devices type the same code.','同一 Wi-Fi：两台设备输入相同代码。'),on=choose('on-','Different houses: send the other person your code.','不同的家：把代码发给对方。');pane.prepend(note);
 $('multi').onclick=()=>{row.style.display='block';pane.style.display='none';hot.textContent=T2('🏠 Hot Seat','🏠 同屋对战');on.textContent=T2('🌍 Online','🌍 在线对战')};
 $('play').addEventListener('click',()=>{row.style.display='none'})})();
+</script>
+<div id="ver" style="position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:11;color:#fff;font:700 13px monospace;text-shadow:1px 1px 2px #000;pointer-events:none">v1.4</div>
+<style>
+#home{background:linear-gradient(#1e6fd9,#63c2ff 55%,#3fae5a)}#home>*{flex-shrink:0;z-index:1}
+.deco{position:absolute;font-size:44px;pointer-events:none;z-index:0!important;animation:drift 6s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(24px,-14px)}}
+.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:8px}
+.card{background:#0006;border:2px solid #fff6;border-radius:14px;padding:8px;width:104px;font-size:12px;text-align:center}.card b{display:block;font-size:30px}
+.strip{background:#fff;color:#123;border-radius:14px;padding:8px 12px;margin:4px 10px;font-size:13px;max-width:480px;text-align:center}
+</style>
+<script>
+(()=>{const h=$('home'),add=(cls,html,before)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;h.insertBefore(d,before);return d},play=$('play');
+const card=(e,a,b)=>'<div class="card"><b>'+e+'</b>'+a+'<br>'+b+'</div>';
+add('strip','🏠 Sneak, grab, hide! · 悄悄靠近、拿走、藏好！',play);
+add('cards',card('👨','Dad','爸爸')+card('👩','Mom','妈妈')+card('🧒','Kid','孩子')+card('👧','Sister','姐姐')+card('👦','Brother','弟弟'),play);
+add('cards',card('🛏️','1. Sneak upstairs','悄悄上楼')+card('📱','2. Grab iPads','拿走 iPad')+card('📥','3. Hide them','藏起来')+card('🏆','4. First to 3 wins','先得 3 分胜'),play);
+add('strip','💡 Tips: 👀 stay back · 💻 Screen Time in the home office · 🚗 drive from the garage<br>提示：看到 👀 要躲开 · 书房可设屏幕使用时间 · 车库可开车',play);
+[['☀️','6%','8%'],['☁️','14%','74%'],['☁️','36%','4%'],['🏡','62%','84%'],['🌳','70%','5%'],['🚗','86%','78%'],['⚽','90%','12%']].forEach(([e,t,l],i)=>{const d=add('deco',e,null);d.style.top=t;d.style.left=l;d.style.animationDelay=-i+'s'})})();
+</script>
+<script>
+(()=>{const h=$('home'),cards=[...h.querySelectorAll('.card')],strips=[...h.querySelectorAll('.strip')];
+const C=[['Dad','爸爸'],['Mom','妈妈'],['Kid','孩子'],['Sister','姐姐'],['Brother','弟弟'],['1. Sneak upstairs','1. 悄悄上楼'],['2. Grab iPads','2. 拿走 iPad'],['3. Hide them','3. 藏起来'],['4. First to 3 wins','4. 先得 3 分胜']],icons=cards.map(c=>c.querySelector('b').textContent);
+const S2=[['🏠 Sneak, grab, hide!','🏠 悄悄靠近、拿走、藏好！'],['💡 Tips: 👀 stay back · 💻 Screen Time in the home office · 🚗 drive from the garage','💡 提示：看到 👀 要躲开 · 💻 书房可设屏幕使用时间 · 🚗 车库可开车']];
+const signs=[['Master bath','主卧浴室',-3.6,3.4],['Shared bath','共用浴室',3.7,3.6],['Walk-in closet','衣帽间',-4,1.2],['Half bath','客卫',1.75,4],['Home office','书房',-3.6,4.2],['Front porch','前门廊',0,6.8],['🛒 MARKET','🛒 超市',24,12]].map(([a,b,x,z])=>({a,b,o:scene.children.find(o=>o.isSprite&&Math.abs(o.position.x-x)<.01&&Math.abs(o.position.z-z)<.01)}));
+const apply=()=>{const i=zh?1:0,T3=(a,b)=>zh?b:a;
+cards.forEach((c,k)=>c.innerHTML='<b>'+icons[k]+'</b>'+C[k][i]);strips.forEach((s,k)=>s.textContent=S2[k][i]);
+$('lang').textContent=T3('⚙️ Settings','⚙️ 设置');const lp=$('langs').querySelector('p');lp.textContent=T3('Language','语言');$('editor').textContent=T3('🛠️ Editor Mode','🛠️ 编辑模式');
+$('pair').querySelector('p:not(:first-child),p:last-of-type').innerHTML=T3('Pair code<br><small>Both players type the same code</small>','配对码<br><small>两人输入相同的代码</small>');$('join').textContent=T3('Join','加入');$('pst').textContent='';$('pair').style.display='none';
+blind.textContent=T3('🙈 No peeking!','🙈 不许偷看！');
+for(const g of signs)if(g.o&&g.o.material)g.o.material.map=sprite(g[zh?'b':'a']).material.map};
+for(const id of ['en','zh']){const f=$(id).onclick;$(id).onclick=()=>{f();apply();$('multi').previousElementSibling;const r=$('soon').previousElementSibling;if(r)r.style.display='none'}}
+apply()})();
+</script>
+<script>
+(()=>{let left=0,done=false,beds=[];const SEAT=[[.665,.18],[.855,.18],[.665,.3],[.855,.3]].map(([x,y])=>({x,y,f:0}));
+const pads=[0,1,2].map(()=>{const m=box(.55,.07,.4,0x222222,0,-9,0);box(.48,.02,.33,0x4fc3f7,0,.045,0,m);m.visible=false;return m});
+const has=i=>i==0?!got1:i==1?!got2:!window.got3;let pos=[];
+const s=start;start=()=>{s();left=0;done=false};
+const t=tick;tick=dt=>{const solo=!mp&&$('home').style.display=='none';if(solo&&!done&&phase=='sneak'&&time<=100){done=true;left=30;beds=[{...kid},{...k2},{...npc[1].p}];pos=beds.map(p=>({...p}));say(T2('Dinner time! The kids left their iPads on the beds.','开饭啦！孩子们把 iPad 留在床上了。'))}
+const on=solo&&left>0&&phase=='sneak',g3=window.got3;if(on){playing=looking=on2=look2=false;mood=m2=99;window.got3=true}
+t(dt);if(!on)return;window.got3=g3;left-=dt;playing=false;window.sisOn=false;
+pos=pos.map((p,i)=>go(p,SEAT[i],.16*dt));kid=pos[0];goal=kid;k2=g2=pos[1];npc[0].p=npc[0].g=k2;npc[1].p=npc[1].g=pos[2];mo=npc[2].p=npc[2].g=SEAT[3];
+for(let i=0;i<3;i++)if(has(i)&&dist(dad,beds[i])<.11){if(i==0)got1=true;else if(i==1)got2=true;else window.got3=true;target=dad;phase='hide';say(T2('Got an iPad while they eat! Hide it.','趁他们吃饭拿到 iPad 了！快藏起来。'));break}
+if(left<=0&&phase=='sneak'){mood=m2=2;mo={x:.8,y:.3,f:0};say(T2('Dinner is over. The kids are going back to bed.','晚饭吃完了，孩子们回床了。'))}};
+const mv=move;move=(c,p)=>{mv(c,p);if(!mp&&left>0&&(c===K||c===sis||c===bro))c.pad.visible=false};
+const d=draw;draw=()=>{pads.forEach((m,i)=>{const b=beds[i];m.visible=!mp&&left>0&&(phase=='sneak'||phase=='hide')&&!!b&&has(i);if(b)m.position.set((b.x-.5)*10,(b.f||0)*3.2+1.1,(b.y-.5)*10)});d()}})();
+</script>
+<script>
+(()=>{const P=[['🎮','Moving','Drag the joystick to walk and drag the screen to look around. Tap Jump to jump.','移动','拖动摇杆走路，拖动屏幕看四周。点“跳”跳跃。'],
+['🛏️','1. Sneak upstairs','Walk to the stairs. Near a bedroom door, tap Open Door. The kids are in bed with their iPads.','1. 悄悄上楼','走到楼梯。在卧室门前点“开门”。孩子们在床上玩 iPad。'],
+['📱','2. Grab iPads','Get very close to a kid to take the iPad. Stay back when you see 👀.','2. 拿走 iPad','靠近孩子就能拿走 iPad。看到 👀 要躲开。'],
+['📥','3. Hide them','Tap a piece of furniture, or tap Put it here to hide the iPad anywhere in the house.','3. 藏起来','点一件家具，或点“藏在这里”把 iPad 藏在屋里任何地方。'],
+['🏆','4. Win','The kids search for their iPads. If time runs out, you score. First to 3 wins.','4. 获胜','孩子们会找 iPad。时间到还没找到，你得分。先得 3 分胜。'],
+['⭐','Extras','Screen Time: sit at the home office computer. Dinner starts at 100. Drive the car from the garage.','更多玩法','在书房电脑设置屏幕使用时间。计时到 100 开饭。可以从车库开车。']];
+const o=document.createElement('div');o.id='tut';o.style.cssText='display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center';
+o.innerHTML='<div style="background:#fff;color:#123;border-radius:18px;padding:18px;width:min(86vw,440px);text-align:center"><div id="ti" style="font-size:56px"></div><h3 id="th" style="margin:6px"></h3><p id="tp" style="min-height:70px"></p><small id="tn"></small><div><button id="tb"></button><button id="tf"></button></div><button id="tx"></button></div>';document.body.appendChild(o);
+let n=0;const q=id=>o.querySelector('#'+id),show=()=>{const p=P[n];q('ti').textContent=p[0];q('th').textContent=zh?p[3]:p[1];q('tp').textContent=zh?p[4]:p[2];q('tn').textContent=(n+1)+' / '+P.length;q('tb').textContent=zh?'上一页':'Back';q('tf').textContent=zh?'下一页':'Next';q('tx').textContent=zh?'关闭':'Close';q('tb').disabled=n==0;q('tf').disabled=n==P.length-1};
+q('tb').onclick=()=>{n--;show()};q('tf').onclick=()=>{n++;show()};q('tx').onclick=()=>{o.style.display='none'};
+$('home').querySelectorAll('.card').forEach((c,i)=>{c.style.cursor='pointer';c.onclick=()=>{n=i<5?0:i-4;show();o.style.display='flex'}})})();
 </script>
 </body></html>
